@@ -14,7 +14,7 @@ from src.SqliteDatabase.sqliteDatabase import furnitureCRUD
 from src.database.qdrant.connection import QdrantConnection
 from src.database.qdrant.collection_manager import CollectionManager
 from src.database.qdrant.qdrant_repo import QdrantRepo
-from src.models.resnet import ResNetEmbedder
+from src.models.siglip import SigLIPEmbedder
 
 load_dotenv()  # reads QDRANT_HOST / QDRANT_PORT from the .env file
 
@@ -23,12 +23,13 @@ app = Flask(__name__)
 # Setup Qdrant connection and collection
 QDRANT_HOST = os.environ.get("QDRANT_HOST", "localhost")
 QDRANT_PORT = int(os.environ.get("QDRANT_PORT", 6333))
-COLLECTION_NAME = "furniture"
-VECTOR_SIZE = 2048  # output size of ResNet50
+COLLECTION_NAME = "furniture_"
 
 # Load the embedding model
-embedder = ResNetEmbedder(device="cpu")
+embedder = SigLIPEmbedder(device="cpu")
 embedder.load_model()
+
+VECTOR_SIZE = embedder.model.config.vision_config.hidden_size
 
 # Connect to Qdrant and make sure the collection exists
 qdrant_connection = QdrantConnection(host=QDRANT_HOST, port=QDRANT_PORT)
@@ -147,7 +148,7 @@ def update_item_image(item_id):
         return jsonify({"error": "No file provided"}), 400
 
     file = request.files["file"]
-    
+
     image_bytes = file.read()
 
     try:
