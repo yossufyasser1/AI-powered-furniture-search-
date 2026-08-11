@@ -2,7 +2,7 @@ import csv
 
 from flask import Blueprint, request
 
-from src.api.dependencies import crud
+from src.api.dependencies import deps
 from src.config.logs import logger
 from src.SqliteDatabase.get_csvfiles_and_existing_data import (
     get_csv_files,
@@ -56,7 +56,7 @@ try:
                         duplicated += 1
                         continue
 
-                    crud.create_furniture(
+                    deps.crud.create_furniture(
                         name=row["furniture_name"],
                         category=row["category"],
                         width=row["width"],
@@ -94,7 +94,7 @@ try:
             return {"message": "Validation failed", "error": error}, 400
         try:
             logger.info("Ingest furniture successfully")
-            crud.create_furniture(
+            deps.crud.create_furniture(
                 name=data["name"],
                 category=data["category"],
                 width=data["width"],
@@ -143,7 +143,7 @@ try:
                 continue
             try:
                 logger.info("Ingest furniture bulk successfully")
-                crud.create_furniture(
+                deps.crud.create_furniture(
                         name=furniture["name"],
                         category=furniture["category"],
                         width=furniture["width"],

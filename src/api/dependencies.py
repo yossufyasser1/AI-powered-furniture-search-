@@ -1,35 +1,9 @@
-import torch
-from src.config.logs import logger
-from src.config.settings import settings
-from src.database.qdrant.connection import QdrantConnection
-from src.database.qdrant.qdrant_repo import QdrantRepo
-from src.models.siglip import SigLIPEmbedder
-from src.SqliteDatabase.sqliteDatabase import furnitureCRUD
-# Device
-device = "cuda" if torch.cuda.is_available() else "cpu"
-# Siglip Model
-model = SigLIPEmbedder(device=device)
-try:
-    logger.info("Loading SigLIP model on device: %s", device)
-    model.load_model()
-    logger.info("SigLIP model loaded successfully.")
-except (OSError, RuntimeError) as exc:
-    logger.exception("Startup initialization failed: %s", exc)
+class Dependencies:
+    device = None
+    model = None
+    crud = None
+    qdrant_client = None
+    qdrant_repo = None
 
-# SQLite CRUD
-try:
-    logger.info("Creating furnitureCRUD instance")
-    crud = furnitureCRUD()
-    logger.info("furnitureCRUD instance created successfully")
-except (OSError, ValueError) as e:
-    logger.error("Error occurred while creating furnitureCRUD instance: %s", e)
 
-# Qdrant
-try:
-    qdrant_conn = QdrantConnection(host=settings.QDRANT_HOST, port=settings.QDRANT_PORT)
-    qdrant_client = qdrant_conn.get_client()
-    COLLECTION_NAME = "furniture-test"
-    qdrant_repo = QdrantRepo(qdrant_client, collection_name=COLLECTION_NAME)
-    logger.info("Qdrant connection and repo initialized successfully.")
-except (OSError, ValueError) as e:
-    logger.exception("Failed to initialize database connections: %s", e)
+deps = Dependencies()

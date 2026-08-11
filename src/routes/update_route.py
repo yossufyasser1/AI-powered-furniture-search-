@@ -10,9 +10,7 @@ from dotenv import load_dotenv
 from flask import Blueprint, jsonify, request
 from PIL import Image, UnidentifiedImageError
 
-from src.api.dependencies import crud
-from src.api.dependencies import model as embedder
-from src.api.dependencies import qdrant_repo as vector_repo
+from src.api.dependencies import deps
 
 load_dotenv()  # reads QDRANT_HOST / QDRANT_PORT from the .env file
 
@@ -70,13 +68,13 @@ def item_to_dict(item):
 
 @update_and_delete_route.route("/items", methods=["GET"])
 def get_all_items():
-    items = crud.get_all_furniture()
+    items = deps.crud.get_all_furniture()
     return jsonify({"items": [item_to_dict(i) for i in items]})
 
 
 @update_and_delete_route.route("/items/<int:item_id>", methods=["GET"])
 def get_item(item_id):
-    item = crud.get_furniture_by_id(item_id)
+    item = deps.crud.get_furniture_by_id(item_id)
 
     if item is None:
         return jsonify({"error": "Item not found"}), 404
@@ -100,7 +98,7 @@ def update_item_data(item_id):
     fields = {k: v for k, v in fields.items() if v is not None}
 
 
-    item = crud.update_furniture(item_id, **fields)
+    item = deps.crud.update_furniture(item_id, **fields)
 
     if item is None:
         return jsonify({"error": "Item not found"}), 404
@@ -126,7 +124,7 @@ def update_item_image(item_id):
         return jsonify({"error": "Invalid image file"}), 400
 
     # Check if the item exists
-    item = crud.get_furniture_by_id(item_id)
+    item = deps.crud.get_furniture_by_id(item_id)
 
     if item is None:
         return jsonify({"error": "Item not found"}), 404
@@ -136,10 +134,10 @@ def update_item_image(item_id):
 
     try:
         # Compute the embedding
-        embedding = embedder.get_image_embedding(image)
+        embedding = deps.model.get_image_embedding(image)
 
         # Update SQLite (image changed -> processed = False)
-        crud.update_furniture(
+        deps.crud.update_furniture(
             item_id,
             product_image=saved_filename,
             processed=False,
@@ -147,7 +145,7 @@ def update_item_image(item_id):
 
         # Update the vector in Qdrant
         asyncio.run(
-            vector_repo.update_vector(
+            deps.qdrant_repo.update_vector(
                 str(item_id),
                 embedding.tolist(),
                 {"name": item.name},
@@ -155,7 +153,7 @@ def update_item_image(item_id):
         )
 
         # Mark the item as processed
-        updated_item = crud.update_furniture(
+        updated_item = deps.crud.update_furniture(
             item_id,
             processed=True,
         )
@@ -172,19 +170,19 @@ def update_item_image(item_id):
 @update_and_delete_route.route("/items/<int:item_id>", methods=["DELETE"])
 def delete_item(item_id):
     # Retrieve the item from SQLite
-    item = crud.get_furniture_by_id(item_id)
+    item = deps.crud.get_furniture_by_id(item_id)
 
     if item is None:
         return jsonify({"error": "Item not found"}), 404
 
     # Delete the vector from Qdrant
     try:
-        asyncio.run(vector_repo.delete_vector(str(item_id)))
+        asyncio.run(deps.qdrant_repo.delete_vector(str(item_id)))
     except Exception as e:
         return jsonify({"error": f"Failed to delete vector: {e!s}"}), 500
 
     # Delete the item from SQLite
-    if not crud.delete_furniture(item_id):
+    if not deps.crud.delete_furniture(item_id):
         return jsonify({"error": "Failed to delete item from the database"}), 500
 
     response = {"message": "Item deleted successfully"}

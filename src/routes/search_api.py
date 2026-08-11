@@ -6,7 +6,7 @@ from flask import Blueprint, jsonify, request
 from PIL import Image
 from werkzeug.utils import secure_filename
 
-from src.api.dependencies import crud, device, model, qdrant_repo
+from src.api.dependencies import deps
 from src.config import api_config as config
 from src.config.logs import logger
 
@@ -30,8 +30,8 @@ def health_check():
     return jsonify(
         {
             "status": "healthy",
-            "model": getattr(model, "model_name", "SigLIP"),
-            "device": device,
+            "model": getattr(deps.model, "model_name", "SigLIP"),
+            "device": deps.device,
             "qdrant": "connected",
             "sqlite": "connected",
         }
@@ -57,12 +57,12 @@ def search():
     try:
         import time
         t0 = time.time()
-        query_embedding = model.get_image_embedding(image)
+        query_embedding = deps.model.get_image_embedding(image)
         t1 = time.time()
-        logger.info("Embedding took %.3fs on device=%s", t1 - t0, device)
+        logger.info("Embedding took %.3fs on device=%s", t1 - t0, deps.device)
 
         query_embedding = query_embedding.flatten().tolist()
-        search_results = asyncio.run(qdrant_repo.search_vectors(query_embedding, top_k))
+        search_results = asyncio.run(deps.qdrant_repo.search_vectors(query_embedding, top_k))
         
         results = []
         for i, point in enumerate(search_results, start=0):
@@ -70,7 +70,7 @@ def search():
             if not furniture_id:
                 continue
                 
-            product = crud.get_furniture_by_id(int(furniture_id))
+            product = deps.crud.get_furniture_by_id(int(furniture_id))
             if product:
                 results.append({
                     "rank": i,
