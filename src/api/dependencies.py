@@ -24,13 +24,14 @@ crud = None
 qdrant_repo = None
 
 
-def initialize_dependencies():
+def initialize_dependencies(app):
     global model
     global crud
     global qdrant_repo
 
     device = "cuda" if torch.cuda.is_available() else "cpu"
 
+    # Initialize SigLIP model
     try:
         logger.info("Loading SigLIP model on device: %s", device)
 
@@ -39,16 +40,24 @@ def initialize_dependencies():
 
         logger.info("SigLIP model loaded successfully.")
 
+        app.config["MODEL"] = model
+
     except (OSError, RuntimeError) as exc:
-        logger.exception("Startup initialization failed: %s", exc)
+        logger.exception(
+            "Startup initialization failed: %s",
+            exc
+        )
         raise
 
+    # Initialize SQLite CRUD
     try:
         logger.info("Creating furnitureCRUD instance")
 
         crud = furnitureCRUD()
 
         logger.info("furnitureCRUD instance created successfully")
+
+        app.config["CRUD"] = crud
 
     except (OSError, ValueError) as exc:
         logger.exception(
@@ -57,6 +66,7 @@ def initialize_dependencies():
         )
         raise
 
+    # Initialize Qdrant
     try:
         logger.info("Creating Qdrant connection")
 
@@ -75,6 +85,8 @@ def initialize_dependencies():
         logger.info(
             "Qdrant connection and repo initialized successfully."
         )
+
+        app.config["QDRANT_REPO"] = qdrant_repo
 
     except (OSError, ValueError) as exc:
         logger.exception(

@@ -13,13 +13,13 @@ logger = logging.getLogger(__name__)
 
 COLLECTION_NAME = "furniture-text-vector-db"
 COHERE_VECTOR_SIZE = 1536
-BATCH_SIZE = 100
+BATCH_SIZE = 98
 
 def build_furniture_text(item) -> str:
     return (
         f"Name: {item.name}. "
-        f"Category: {item.category}. "
-        f"Material: {item.material}. "
+        f"Category: {item.normalized_category}. "
+        f"Material: {item.normalized_material}. "
         f"Style: {item.style}."
     )
 
@@ -141,12 +141,18 @@ async def run():
         for item, embedding in zip(batch, embeddings):
 
             payload = {
-                "furniture_id": item.id,
+                "id": item.id,
                 "name": item.name,
                 "category": item.category,
+                "width": item.width,
+                "height": item.height,
+                "depth": item.depth,
                 "material": item.material,
                 "style": item.style,
-                "price": item.price
+                "price": item.price,
+                "normalized_category": item.normalized_category,
+                "normalized_material": item.normalized_material,
+                "external_id": str(item.id),
             }
 
             try:

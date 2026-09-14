@@ -201,7 +201,7 @@ class FurnitureChatBot:
                 result = self.agent.invoke({"messages": messages_to_send})
             except Exception as e:
                 logger.error(f"Error in chat: {e}")
-                return f"Sorry, I encountered an error: {str(e)}"
+                return f"Sorry, I encountered an error: {type(e).__name__}: {repr(e)}"
             
             output = result["messages"][-1].content
             
