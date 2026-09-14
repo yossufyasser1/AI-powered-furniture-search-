@@ -1,24 +1,26 @@
 from langchain_ollama import ChatOllama
-import os
 import requests
+
 from ...config.logs import logger
+from ...config.settings import settings
 from ..base_class import BaseLLMProvider, LLMResponse, EmbeddingResponse
+import os
 
 class OllamaProvider(BaseLLMProvider):
-    def __init__(self, embed_model_name: str = "nomic-embed-text", model_name: str = "llama3.1", use_cloud: bool = False, api_key: str = None, **kwargs):
+    def __init__(self, embed_model_name: str = "nomic-embed-text", model_name: str = "gpt-oss:20b", use_cloud: bool = False, api_key: str = None, **kwargs):
         super().__init__(embed_model_name=embed_model_name, model_name=model_name, api_key=api_key, **kwargs)
 
         self.use_cloud = use_cloud
 
         if use_cloud:
-            self.host = os.getenv("CLOUD_URL")
-            self.api_key = os.getenv("OLLAMA_API_KEY")
+            self.host  = settings.CLOUD_URL
+            self.api_key = settings.ollama_api_key
 
             if not self.api_key:
                 raise ValueError("OLLAMA_API_KEY is required when using Ollama Cloud")
 
         else:
-            self.host = os.getenv("LOCAL_URL")
+            self.host = settings.LOCAL_URL
             self.api_key = None
 
     def headers(self):
