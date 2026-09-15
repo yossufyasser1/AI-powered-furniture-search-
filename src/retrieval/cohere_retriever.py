@@ -7,6 +7,8 @@ from src.database.qdrant.qdrant_repo import QdrantRepo
 from src.LLM.LLM_providers.cohere_provider import CohereProvider
 import json
 
+import os
+
 class FurnitureCohereRetriever:
     def __init__(self):
         self.crud = furnitureCRUD()
@@ -16,7 +18,10 @@ class FurnitureCohereRetriever:
             
         logger.info("Initializing Cohere Retriever and vector database")
         self.embedder = CohereProvider(api_key="XHZkNYmZdTMi8J7oRr6KLHJSB2mW8d3wrsbRTNa9")
-        self.connection = QdrantConnection(host="localhost", port=6333)
+        self.connection = QdrantConnection(
+             host=os.getenv("QDRANT_HOST", "localhost"),
+             port=int(os.getenv("QDRANT_PORT", "6333"))
+            )
         self.repo = QdrantRepo(client=self.connection.get_client(), collection_name="furniture-text-vector-db")
 
     async def search_async(self, query: str, top_k: int):
